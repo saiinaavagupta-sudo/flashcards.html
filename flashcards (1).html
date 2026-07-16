@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flashcard Study App</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #1e1f26;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 15px;
+    margin: 0;
+  }
+  h1 { margin-bottom: 5px; }
+  .subtitle { color: #999; margin-bottom: 25px; }
+
+  select {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #2c2d38;
+    color: #eee;
+    margin-bottom: 20px;
+    font-size: 15px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 500px;
+    min-height: 180px;
+    background: linear-gradient(135deg, #3a3d5c, #2c2d38);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    transition: transform 0.15s ease;
+    user-select: none;
+  }
+  .card:active { transform: scale(0.98); }
+
+  .tag {
+    font-size: 12px;
+    color: #9aa5ff;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+  }
+  .counter {
+    font-size: 12px;
+    color: #777;
+    margin-bottom: 12px;
+  }
+  .content {
+    font-size: 20px;
+    line-height: 1.4;
+  }
+  .hint {
+    font-size: 13px;
+    color: #888;
+    margin-top: 15px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .btn-primary { background: #5865f2; color: white; }
+  .btn-info { background: #43b581; color: white; }
+  .btn-warning { background: #faa61a; color: #1e1f26; }
+
+  .add-section {
+    margin-top: 40px;
+    width: 100%;
+    max-width: 500px;
+    background: #2c2d38;
+    padding: 20px;
+    border-radius: 12px;
+  }
+  .add-section h3 { margin-top: 0; }
+  .add-section input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: 1px solid #444;
+    background: #1e1f26;
+    color: #eee;
+    font-size: 14px;
+  }
+  .add-section button { width: 100%; }
+</style>
+</head>
+<body>
+
+<h1>📚 Flashcard Study App</h1>
+<div class="subtitle">Click the card to flip it</div>
+
+<select id="subjectFilter"></select>
+
+<div class="card" id="card" onclick="flip()">
+  <div class="tag" id="cardTag"></div>
+  <div class="counter" id="cardCounter"></div>
+  <div class="content" id="cardContent"></div>
+  <div class="hint" id="cardHint">Click to flip</div>
+</div>
+
+<div class="controls">
+  <button class="btn-info" onclick="flip()">Flip</button>
+  <button class="btn-primary" onclick="next()">Next Card</button>
+  <button class="btn-warning" onclick="shuffleDeck()">Shuffle</button>
+</div>
+
+<div class="add-section">
+  <h3>Add a new card</h3>
+  <input id="newSubject" placeholder="Subject (e.g. Biology)">
+  <input id="newQ" placeholder="Question">
+  <input id="newA" placeholder="Answer">
+  <button class="btn-primary" onclick="addCard()">Add Card</button>
+</div>
+
+<script>
+let flashcards = [
+  { subject: "English Lit", q: "What technique is 'the silence hung like a blade'?", a: "Simile / imagery" },
+  { subject: "Business", q: "What is meant by 'adding value'?", a: "Increasing the difference between cost of inputs and price of outputs" },
+  { subject: "Science", q: "What is the unit of force?", a: "Newton (N)" },
+  { subject: "Maths", q: "What is sin(90°)?", a: "1" },
+];
+
+let deck = [...flashcards];
+let index = 0;
+let showAnswer = false;
+
+const subjectFilter = document.getElementById("subjectFilter");
+const cardTag = document.getElementById("cardTag");
+const cardCounter = document.getElementById("cardCounter");
+const cardContent = document.getElementById("cardContent");
+const cardHint = document.getElementById("cardHint");
+
+function refreshSubjectOptions() {
+  const subjects = ["All", ...new Set(flashcards.map(c => c.subject))];
+  subjectFilter.innerHTML = subjects.map(s => `<option value="${s}">${s}</option>`).join("");
+}
+
+function filterDeck() {
+  const subj = subjectFilter.value;
+  deck = subj === "All" ? [...flashcards] : flashcards.filter(c => c.subject === subj);
+  index = 0;
+  showAnswer = false;
+  render();
+}
+
+function render() {
+  if (deck.length === 0) {
+    cardTag.textContent = "";
+    cardCounter.textContent = "";
+    cardContent.textContent = "No cards in this subject yet.";
+    cardHint.textContent = "";
+    return;
+  }
+  const card = deck[index];
+  cardTag.textContent = card.subject;
+  cardCounter.textContent = `${index + 1} / ${deck.length}`;
+  cardContent.textContent = showAnswer ? card.a : card.q;
+  cardHint.textContent = showAnswer ? "Q: " + card.q : "Click to flip";
+}
+
+function flip() {
+  showAnswer = !showAnswer;
+  render();
+}
+
+function next() {
+  if (deck.length === 0) return;
+  index = (index + 1) % deck.length;
+  showAnswer = false;
+  render();
+}
+
+function shuffleDeck() {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  index = 0;
+  showAnswer = false;
+  render();
+}
+
+function addCard() {
+  const subject = document.getElementById("newSubject").value.trim() || "General";
+  const q = document.getElementById("newQ").value.trim();
+  const a = document.getElementById("newA").value.trim();
+  if (!q || !a) return;
+  flashcards.push({ subject, q, a });
+  document.getElementById("newSubject").value = "";
+  document.getElementById("newQ").value = "";
+  document.getElementById("newA").value = "";
+  refreshSubjectOptions();
+  subjectFilter.value = subject;
+  filterDeck();
+}
+
+subjectFilter.addEventListener("change", filterDeck);
+
+refreshSubjectOptions();
+filterDeck();
+</script>
+
+</body>
+</html>
